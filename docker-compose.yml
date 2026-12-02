@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: defi-lab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-defi_lab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-defi_lab_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-defi_trading_lab}
+    ports:
+      - "${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-defi_lab} -d ${POSTGRES_DB:-defi_trading_lab}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  quant-service:
+    build:
+      context: ./apps/quant-service
+      dockerfile: ../../infrastructure/docker/quant.Dockerfile
+    container_name: defi-lab-quant
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      QUANT_SERVICE_PORT: 8000
+    ports:
+      - "${QUANT_SERVICE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infrastructure/docker/api.Dockerfile
+    container_name: defi-lab-api
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      API_PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-defi_lab}:${POSTGRES_PASSWORD:-defi_lab_dev_password}@postgres:5432/${POSTGRES_DB:-defi_trading_lab}?schema=public
+      QUANT_SERVICE_URL: http://quant-service:8000
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-in-production}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    ports:
+      - "${API_PORT:-4000}:4000"
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: ../../infrastructure/docker/web.Dockerfile
+    container_name: defi-lab-web
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
