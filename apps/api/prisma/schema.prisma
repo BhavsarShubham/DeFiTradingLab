@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderSide {
+  BUY
+  SELL
+}
+
+enum OrderType {
+  MARKET
+}
+
+enum OrderStatus {
+  PENDING
+  FILLED
+  REJECTED
+}
+
+model User {
+  id           String      @id @default(uuid()) @db.Uuid
+  name         String      @db.VarChar(120)
+  email        String      @unique @db.VarChar(255)
+  passwordHash String      @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  watchlists Watchlist[]
+  portfolios Portfolio[]
+
+  @@map("users")
+}
+
+model Asset {
+  id                 String   @id @default(uuid()) @db.Uuid
+  symbol             String   @unique @db.VarChar(20)
+  name               String   @db.VarChar(120)
+  externalProviderId String   @unique @map("external_provider_id") @db.VarChar(120)
+  imageUrl           String?  @map("image_url") @db.VarChar(500)
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  watchlistAssets   WatchlistAsset[]
+  portfolioBalances PortfolioBalance[]
+  paperOrders       PaperOrder[]
+  paperTrades       PaperTrade[]
+  marketCandles     MarketCandle[]
+
+  @@index([symbol])
+  @@map("assets")
+}
+
+model Watchlist {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assets WatchlistAsset[]
+
+  @@index([userId])
+  @@map("watchlists")
+}
+
+model WatchlistAsset {
+  id          String   @id @default(uuid()) @db.Uuid
+  watchlistId String   @map("watchlist_id") @db.Uuid
+  assetId     String   @map("asset_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  watchlist Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  asset     Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([watchlistId, assetId])
+  @@index([watchlistId])
+  @@map("watchlist_assets")
+}
+
+model Portfolio {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  name           String   @db.VarChar(100)
+  initialBalance Decimal  @default(10000.00) @map("initial_balance") @db.Decimal(24, 8)
+  cashBalance    Decimal  @default(10000.00) @map("cash_balance") @db.Decimal(24, 8)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balances    PortfolioBalance[]
+  paperOrders PaperOrder[]
+  paperTrades PaperTrade[]
+
+  @@index([userId])
+  @@map("portfolios")
+}
+
+model PortfolioBalance {
+  id           String   @id @default(uuid()) @db.Uuid
+  portfolioId  String   @map("portfolio_id") @db.Uuid
+  assetId      String   @map("asset_id") @db.Uuid
+  quantity     Decimal  @default(0) @db.Decimal(28, 12)
+  avgCostBasis Decimal  @default(0) @map("avg_cost_basis") @db.Decimal(24, 8)
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  asset     Asset     @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([portfolioId, assetId])
+  @@index([portfolioId])
+  @@map("portfolio_balances")
+}
+
+model PaperOrder {
+  id             String      @id @default(uuid()) @db.Uuid
+  portfolioId    String      @map("portfolio_id") @db.Uuid
+  assetId        String      @map("asset_id") @db.Uuid
+  side           OrderSide
+  orderType      OrderType   @default(MARKET) @map("order_type")
+  quantity       Decimal     @db.Decimal(28, 12)
+  requestedPrice Decimal?    @map("requested_price") @db.Decimal(24, 8)
+  status         OrderStatus @default(PENDING)
+  idempotencyKey String?     @unique @map("idempotency_key") @db.VarChar(128)
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  portfolio Portfolio   @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  asset     Asset       @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  trade     PaperTrade?
+
+  @@index([portfolioId, createdAt])
+  @@map("paper_orders")
+}
+
+model PaperTrade {
+  id             String    @id @default(uuid()) @db.Uuid
+  portfolioId    String    @map("portfolio_id") @db.Uuid
+  orderId        String    @unique @map("order_id") @db.Uuid
+  assetId        String    @map("asset_id") @db.Uuid
+  side           OrderSide
+  quantity       Decimal   @db.Decimal(28, 12)
+  executionPrice Decimal   @map("execution_price") @db.Decimal(24, 8)
+  fee            Decimal   @db.Decimal(24, 8)
+  totalValue     Decimal   @map("total_value") @db.Decimal(24, 8)
+  realizedPnl    Decimal?  @map("realized_pnl") @db.Decimal(24, 8)
+  executedAt     DateTime  @default(now()) @map("executed_at")
+
+  portfolio Portfolio  @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  order     PaperOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  asset     Asset      @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@index([portfolioId, executedAt])
+  @@index([assetId])
+  @@map("paper_trades")
+}
+
+model MarketCandle {
+  id        String   @id @default(uuid()) @db.Uuid
+  assetId   String   @map("asset_id") @db.Uuid
+  timeframe String   @db.VarChar(10)
+  open      Decimal  @db.Decimal(24, 8)
+  high      Decimal  @db.Decimal(24, 8)
+  low       Decimal  @db.Decimal(24, 8)
+  close     Decimal  @db.Decimal(24, 8)
+  volume    Decimal  @db.Decimal(28, 8)
+  timestamp DateTime
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, timeframe, timestamp])
+  @@index([assetId, timeframe, timestamp])
+  @@map("market_candles")
+}
