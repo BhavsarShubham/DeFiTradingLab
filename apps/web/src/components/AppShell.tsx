@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatUsd } from "@/lib/market-data";
 import { useTrading } from "@/lib/trading-context";
+import { WalletAuthButton } from "./WalletAuthButton";
 
 const NAV_ITEMS = [
   { href: "/", label: "Trade", icon: CandlestickChart },
@@ -128,6 +129,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <ShieldAlert className="h-3 w-3" />
               PAPER MODE
             </span>
+
+            <WalletAuthButton />
           </div>
         </div>
 
