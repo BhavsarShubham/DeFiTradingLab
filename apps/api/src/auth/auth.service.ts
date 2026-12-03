@@ -25,7 +25,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
-  ) {}
+  ) { }
 
   private getThirdwebAuth(): ReturnType<typeof createAuth> {
     if (this.authInstance) {
@@ -146,12 +146,12 @@ export class AuthService {
 
     try {
       const auth = this.getThirdwebAuth();
-      const { valid, parsedJWT } = await auth.verifyJWT({ jwt });
-      if (!valid || !parsedJWT?.sub) {
+      const result = await auth.verifyJWT({ jwt });
+      if (!result.valid || !result.parsedJWT?.sub) {
         return null;
       }
 
-      const walletAddress = parsedJWT.sub.toLowerCase();
+      const walletAddress = result.parsedJWT.sub.toLowerCase();
       const user = await this.prisma.user.findUnique({
         where: { walletAddress },
       });

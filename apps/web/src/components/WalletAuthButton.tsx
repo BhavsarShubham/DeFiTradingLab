@@ -6,7 +6,7 @@ import { ConnectButton } from "thirdweb/react";
 import { useAuth } from "@/lib/auth-context";
 import {
   isThirdwebConfigured,
-  metamaskWallets,
+  supportedWallets,
   thirdwebClient,
 } from "@/lib/thirdweb";
 
@@ -103,10 +103,10 @@ export function WalletAuthButton() {
 
       <ConnectButton
         client={thirdwebClient}
-        wallets={metamaskWallets}
+        wallets={supportedWallets}
         theme="dark"
         connectButton={{
-          label: "Connect MetaMask",
+          label: "Connect Wallet",
           style: {
             height: "34px",
             minWidth: "auto",
@@ -127,7 +127,7 @@ export function WalletAuthButton() {
           },
         }}
         connectModal={{
-          title: "Sign in with MetaMask",
+          title: "Sign in to DeFi Trading Lab",
           size: "compact",
           showThirdwebBranding: false,
         }}
