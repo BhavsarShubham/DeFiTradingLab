@@ -9,7 +9,11 @@ import React, {
   useState,
 } from "react";
 import type { LoginPayload } from "thirdweb/auth";
-import { ConnectButton, ThirdwebProvider } from "thirdweb/react";
+import {
+  ConnectButton,
+  ThirdwebProvider,
+  useActiveAccount,
+} from "thirdweb/react";
 
 type ConnectAuthConfig = React.ComponentProps<typeof ConnectButton>["auth"];
 
@@ -63,6 +67,7 @@ function setStoredToken(token: string | null): void {
 }
 
 function AuthStateProvider({ children }: { children: React.ReactNode }) {
+  const activeAccount = useActiveAccount();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -127,6 +132,16 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
       setStoredToken(null);
     }
   }, []);
+
+  useEffect(() => {
+    if (
+      activeAccount?.address &&
+      user &&
+      activeAccount.address.toLowerCase() !== user.walletAddress.toLowerCase()
+    ) {
+      void logout();
+    }
+  }, [activeAccount?.address, user, logout]);
 
   const updateDisplayName = useCallback(
     async (name: string): Promise<boolean> => {
