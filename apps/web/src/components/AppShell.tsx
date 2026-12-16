@@ -66,11 +66,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                      isActive
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${isActive
                         ? "bg-zinc-800/90 text-zinc-50 ring-1 ring-zinc-700"
                         : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
-                    }`}
+                      }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
                     {item.label}
@@ -97,11 +96,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Unrealized PnL
                 </div>
                 <div
-                  className={`font-mono text-xs font-semibold tabular-nums ${
-                    portfolioUnrealizedPnl >= 0
+                  className={`font-mono text-xs font-semibold tabular-nums ${portfolioUnrealizedPnl >= 0
                       ? "text-emerald-400"
                       : "text-rose-400"
-                  }`}
+                    }`}
                 >
                   {portfolioUnrealizedPnl >= 0 ? "+" : ""}
                   {formatUsd(portfolioUnrealizedPnl)}
@@ -146,11 +144,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
-                  isActive
+                className={`flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${isActive
                     ? "bg-zinc-800 text-zinc-50"
                     : "text-zinc-400 hover:text-zinc-200"
-                }`}
+                  }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {item.label}
