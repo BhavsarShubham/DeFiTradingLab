@@ -6,10 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-<<<<<<< HEAD
   useRef,
-=======
->>>>>>> 717ea8488ee2de4593f0a0e163dbaa986a1b3246
   useState,
 } from "react";
 import {
@@ -186,11 +183,9 @@ const TradingContext = createContext<TradingContextValue | null>(null);
 
 export function TradingProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(() => createDefaultState());
-<<<<<<< HEAD
   const stateRef = useRef(state);
   stateRef.current = state;
-=======
->>>>>>> 717ea8488ee2de4593f0a0e163dbaa986a1b3246
+
   const [hydrated, setHydrated] = useState(false);
   const [selectedSymbol, setSelectedSymbol] = useState<string>("BTC");
   const [timeframe, setTimeframe] = useState<Timeframe>("1h");
@@ -294,12 +289,12 @@ export function TradingProvider({ children }: { children: React.ReactNode }) {
       portfolios: prev.portfolios.map((p) =>
         p.id === id
           ? {
-              ...p,
-              cashBalance: p.initialBalance,
-              balances: [],
-              orders: [],
-              trades: [],
-            }
+            ...p,
+            cashBalance: p.initialBalance,
+            balances: [],
+            orders: [],
+            trades: [],
+          }
           : p,
       ),
     }));
@@ -353,7 +348,6 @@ export function TradingProvider({ children }: { children: React.ReactNode }) {
       const fee = totalValue * FEE_RATE;
       const nowIso = new Date().toISOString();
 
-<<<<<<< HEAD
       const current = stateRef.current;
       const portfolio =
         current.portfolios.find((p) => p.id === current.activePortfolioId) ??
@@ -388,24 +382,24 @@ export function TradingProvider({ children }: { children: React.ReactNode }) {
         nextCashBalance = portfolio.cashBalance - totalRequired;
         updatedBalances = existingPos
           ? portfolio.balances.map((b) =>
-              b.assetSymbol === asset.symbol
-                ? {
-                    ...b,
-                    quantity: newQty,
-                    avgCostBasis: newAvg,
-                    updatedAt: nowIso,
-                  }
-                : b,
-            )
-          : [
-              ...portfolio.balances,
-              {
-                assetSymbol: asset.symbol,
+            b.assetSymbol === asset.symbol
+              ? {
+                ...b,
                 quantity: newQty,
                 avgCostBasis: newAvg,
                 updatedAt: nowIso,
-              },
-            ];
+              }
+              : b,
+          )
+          : [
+            ...portfolio.balances,
+            {
+              assetSymbol: asset.symbol,
+              quantity: newQty,
+              avgCostBasis: newAvg,
+              updatedAt: nowIso,
+            },
+          ];
       } else {
         const heldQty = existingPos?.quantity ?? 0;
         if (heldQty < quantity - 1e-12) {
@@ -425,10 +419,10 @@ export function TradingProvider({ children }: { children: React.ReactNode }) {
           remainingQty <= 1e-10
             ? portfolio.balances.filter((b) => b.assetSymbol !== asset.symbol)
             : portfolio.balances.map((b) =>
-                b.assetSymbol === asset.symbol
-                  ? { ...b, quantity: remainingQty, updatedAt: nowIso }
-                  : b,
-              );
+              b.assetSymbol === asset.symbol
+                ? { ...b, quantity: remainingQty, updatedAt: nowIso }
+                : b,
+            );
       }
 
       const orderId = makeId("ord");
@@ -464,12 +458,12 @@ export function TradingProvider({ children }: { children: React.ReactNode }) {
         portfolios: current.portfolios.map((p) =>
           p.id === portfolio.id
             ? {
-                ...p,
-                cashBalance: nextCashBalance,
-                balances: updatedBalances,
-                orders: [order, ...p.orders],
-                trades: [trade, ...p.trades],
-              }
+              ...p,
+              cashBalance: nextCashBalance,
+              balances: updatedBalances,
+              orders: [order, ...p.orders],
+              trades: [trade, ...p.trades],
+            }
             : p,
         ),
       };
@@ -478,172 +472,6 @@ export function TradingProvider({ children }: { children: React.ReactNode }) {
       setState(nextState);
 
       return { ok: true, trade };
-=======
-      let result: PlaceOrderResult = { ok: false, error: "Order failed." };
-
-      setState((prev) => {
-        const portfolio =
-          prev.portfolios.find((p) => p.id === prev.activePortfolioId) ??
-          prev.portfolios[0];
-
-        const existingPos = portfolio.balances.find(
-          (b) => b.assetSymbol === asset.symbol,
-        );
-
-        if (side === "BUY") {
-          const totalRequired = totalValue + fee;
-          if (portfolio.cashBalance < totalRequired) {
-            result = {
-              ok: false,
-              error: `Insufficient cash balance. Need $${totalRequired.toFixed(2)}.`,
-            };
-            return prev;
-          }
-
-          const orderId = makeId("ord");
-          const order: PaperOrder = {
-            id: orderId,
-            portfolioId: portfolio.id,
-            assetSymbol: asset.symbol,
-            side,
-            orderType: "MARKET",
-            quantity,
-            requestedPrice: livePrice,
-            status: "FILLED",
-            idempotencyKey: makeId("idem"),
-            createdAt: nowIso,
-          };
-
-          const trade: PaperTrade = {
-            id: makeId("trd"),
-            portfolioId: portfolio.id,
-            orderId,
-            assetSymbol: asset.symbol,
-            side,
-            quantity,
-            executionPrice: livePrice,
-            fee,
-            totalValue,
-            realizedPnl: null,
-            executedAt: nowIso,
-          };
-
-          const prevQty = existingPos?.quantity ?? 0;
-          const prevAvg = existingPos?.avgCostBasis ?? 0;
-          const newQty = prevQty + quantity;
-          const newAvg =
-            (prevQty * prevAvg + quantity * livePrice) / newQty;
-
-          const updatedBalances = existingPos
-            ? portfolio.balances.map((b) =>
-                b.assetSymbol === asset.symbol
-                  ? {
-                      ...b,
-                      quantity: newQty,
-                      avgCostBasis: newAvg,
-                      updatedAt: nowIso,
-                    }
-                  : b,
-              )
-            : [
-                ...portfolio.balances,
-                {
-                  assetSymbol: asset.symbol,
-                  quantity: newQty,
-                  avgCostBasis: newAvg,
-                  updatedAt: nowIso,
-                },
-              ];
-
-          result = { ok: true, trade };
-
-          return {
-            ...prev,
-            portfolios: prev.portfolios.map((p) =>
-              p.id === portfolio.id
-                ? {
-                    ...p,
-                    cashBalance: portfolio.cashBalance - totalRequired,
-                    balances: updatedBalances,
-                    orders: [order, ...p.orders],
-                    trades: [trade, ...p.trades],
-                  }
-                : p,
-            ),
-          };
-        } else {
-          const heldQty = existingPos?.quantity ?? 0;
-          if (heldQty < quantity - 1e-12) {
-            result = {
-              ok: false,
-              error: `Insufficient ${asset.symbol} position. Held: ${heldQty.toFixed(6)}.`,
-            };
-            return prev;
-          }
-
-          const avgCost = existingPos?.avgCostBasis ?? livePrice;
-          const realizedPnl = (livePrice - avgCost) * quantity - fee;
-          const netProceeds = totalValue - fee;
-
-          const orderId = makeId("ord");
-          const order: PaperOrder = {
-            id: orderId,
-            portfolioId: portfolio.id,
-            assetSymbol: asset.symbol,
-            side,
-            orderType: "MARKET",
-            quantity,
-            requestedPrice: livePrice,
-            status: "FILLED",
-            idempotencyKey: makeId("idem"),
-            createdAt: nowIso,
-          };
-
-          const trade: PaperTrade = {
-            id: makeId("trd"),
-            portfolioId: portfolio.id,
-            orderId,
-            assetSymbol: asset.symbol,
-            side,
-            quantity,
-            executionPrice: livePrice,
-            fee,
-            totalValue,
-            realizedPnl,
-            executedAt: nowIso,
-          };
-
-          const remainingQty = heldQty - quantity;
-          const updatedBalances =
-            remainingQty <= 1e-10
-              ? portfolio.balances.filter((b) => b.assetSymbol !== asset.symbol)
-              : portfolio.balances.map((b) =>
-                  b.assetSymbol === asset.symbol
-                    ? { ...b, quantity: remainingQty, updatedAt: nowIso }
-                    : b,
-                );
-
-          result = { ok: true, trade };
-
-          return {
-            ...prev,
-            portfolios: prev.portfolios.map((p) =>
-              p.id === portfolio.id
-                ? {
-                    ...p,
-                    cashBalance: portfolio.cashBalance + netProceeds,
-                    balances: updatedBalances,
-                    orders: [order, ...p.orders],
-                    trades: [trade, ...p.trades],
-                  }
-                : p,
-            ),
-          };
-        }
-      });
-
-      return result;
->>>>>>> 717ea8488ee2de4593f0a0e163dbaa986a1b3246
     },
     [tickers],
   );
