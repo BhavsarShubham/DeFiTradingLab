@@ -289,12 +289,12 @@ export function TradingProvider({ children }: { children: React.ReactNode }) {
       portfolios: prev.portfolios.map((p) =>
         p.id === id
           ? {
-            ...p,
-            cashBalance: p.initialBalance,
-            balances: [],
-            orders: [],
-            trades: [],
-          }
+              ...p,
+              cashBalance: p.initialBalance,
+              balances: [],
+              orders: [],
+              trades: [],
+            }
           : p,
       ),
     }));
